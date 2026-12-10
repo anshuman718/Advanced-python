@@ -55,7 +55,7 @@ while cap.isOpened():
         # Trigger an audio beep (Frequency: 2500Hz, Duration: 150ms)
         # We add a timer check so it doesn't spam the beep 30 times a second
         current_time = time.time()
-        if current_time - last_beep_time > 0.5:  # Beeps at most once every 0.5 seconds
+        if current_time - last_beep_time > 0.2:  # Beeps at most once every 0.5 seconds
             try:
                 winsound.Beep(2500, 150)
             except RuntimeError:

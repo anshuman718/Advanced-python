@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incognito Mode Detector</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 50px; }
+        #status { font-size: 24px; font-weight: bold; margin-top: 20px; }
+        .warning { color: red; }
+        .normal { color: green; }
+    </style>
+</head>
+<body>
+
+    <h1>Browser Mode Check</h1>
+    <div id="status">Analyzing browser environment...</div>
+
+    <script>
+        async function detectIncognito() {
+            let isPrivate = false;
+
+            try {
+                // 1. Primary check for Chromium-based browsers: Storage Quota Test
+                if (navigator.storage && navigator.storage.estimate) {
+                    const { quota } = await navigator.storage.estimate();
+                    
+                    // Modern Chrome sets a tighter cap on Incognito storage (usually under 1GB).
+                    // Normal mode usually grants dozens or hundreds of gigabytes.
+                    if (quota < 1024 * 1024 * 1024) { // 1 GB Cutoff
+                        isPrivate = true;
+                    }
+                }
+
+                // 2. Secondary fallback check: IndexedDB Durability Constraints
+                // In private windows, certain database writes fail or behave synchronously.
+                if (!isPrivate && window.indexedDB) {
+                    const dbName = "test_incognito_db";
+                    const req = indexedDB.open(dbName);
+                    
+                    req.onerror = function() {
+                        isPrivate = true;
+                        updateUI(isPrivate);
+                    };
+                    
+                    req.onsuccess = function(e) {
+                        const db = e.target.result;
+                        db.close();
+                        indexedDB.deleteDatabase(dbName);
+                        updateUI(isPrivate);
+                    };
+                    return; // UI update handled by database callbacks
+                }
+
+            } catch (error) {
+                // Fail-safe: if privacy restrictions block the APIs entirely, it's likely private
+                isPrivate = true; 
+            }
+
+            updateUI(isPrivate);
+        }
+
+        function updateUI(isPrivate) {
+            const statusDiv = document.getElementById("status");
+            if (isPrivate) {
+                statusDiv.innerText = "⚠️ WARNING: Incognito Mode Detected!";
+                statusDiv.className = "warning";
+                alert("Security Warning: You are viewing this page in an Incognito / Private window.");
+            } else {
+                statusDiv.innerText = "✅ Normal Browsing Mode.";
+                statusDiv.className = "normal";
+            }
+        }
+
+        // Run the script immediately when the window finishes loading
+        window.onload = detectIncognito;
+    </script>
+</body>
+</html>

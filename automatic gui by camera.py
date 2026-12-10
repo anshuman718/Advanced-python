@@ -260,3 +260,6 @@ while cap.isOpened():
 # Release camera resources and destroy all active GUI windows
 cap.release()
 cv2.destroyAllWindows()
+
+
+

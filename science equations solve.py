@@ -1,5 +1,7 @@
 # Python can be used to solve some complex scientific equations. Here is an example of solving a relativistic momentum equation using Python.
 
+
+
 import numpy as np
 
 # Define physical constants and variables
@@ -130,4 +132,7 @@ velocity = 0.5 * 299792458  # 0.5c in m/s
 
 p = relativistic_momentum(mass, velocity)
 print(f"Relativistic momentum: {p:.2f} kg·m/s")
+
+
+
 

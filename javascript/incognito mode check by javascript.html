@@ -1,0 +1,277 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Incognito Detector</title>
+</head>
+<body>
+    <h1>Checking Browser Status...</h1>
+    <h2 id="status"></h2>
+
+    <script>
+        async function checkIncognito() {
+            if ('storage' in navigator && 'estimate' in navigator.storage) {
+                const { quota } = await navigator.storage.estimate();
+                
+                // Incognito mode strictly limits storage quota (usually well under 120MB)
+                // Normal mode usually gives hundreds of Gigabytes based on hard drive size
+                const quotaInMB = quota / (1024 * 1024);
+                
+                if (quotaInMB < 120) {
+                    document.getElementById("status").innerText = "WARNING: You are in Incognito Mode!";
+                    document.getElementById("status").style.color = "red";
+                    alert("Warning: Incognito mode is active!");
+                } else {
+                    document.getElementById("status").innerText = "You are browsing normally.";
+                    document.getElementById("status").style.color = "green";
+                }
+            } else {
+                document.getElementById("status").innerText = "Browser does not support storage checks.";
+            }
+        }
+
+        // Run the check when the page loads
+        checkIncognito();
+    </script>
+</body>
+</html>
+
+
+<!---------->
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Incognito Detector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding-top: 50px;
+        }
+        #status {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Checking Browser Status...</h1>
+    <div id="status">Analyzing...</div>
+
+    <script>
+        async function isIncognito() {
+            // 1. Check for Safari Private Browsing (Modern method)
+            if (navigator.vendor && navigator.vendor.indexOf('Apple') > -1) {
+                try {
+                    // Safari Private Mode restricts openDatabase
+                    window.openDatabase(null, null, null, null);
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            // 2. Check for Firefox Private Browsing
+            if (navigator.userAgent.indexOf("Firefox") != -1) {
+                try {
+                    // IndexedDB is disabled or heavily restricted in Firefox Private mode
+                    var db = indexedDB.open("test");
+                    db.onerror = function() { return true; };
+                } catch (e) {
+                    return true;
+                }
+            }
+
+            // 3. Check for Chrome / Chromium-based browsers (Edge, Opera, Brave)
+            // Modern Chromium uses Temporary FileSystem API flags or strict storage rules
+            if ('storage' in navigator && 'estimate' in navigator.storage) {
+                const { quota } = await navigator.storage.estimate();
+                const quotaInMB = quota / (1024 * 1024);
+
+                // Fallback check: Some mobile and older desktop variants still cap quota heavily
+                if (quotaInMB < 120) {
+                    return true;
+                }
+                
+                // Advanced FileSystem validation for newer Chromium engines
+                const fs = window.RequestFileSystem || window.webkitRequestFileSystem;
+                if (fs) {
+                    return new Promise((resolve) => {
+                        fs(window.TEMPORARY, 100, () => resolve(false), () => resolve(true));
+                    });
+                }
+            }
+
+            return false;
+        }
+
+        async function runCheck() {
+            const statusElement = document.getElementById("status");
+            const incognitoDetected = await isIncognito();
+
+            if (incognitoDetected) {
+                statusElement.innerText = "WARNING: You are in Incognito/Private Mode!";
+                statusElement.style.color = "red";
+                // Trigger an alert after the DOM updates
+                setTimeout(() => { alert("Warning: Incognito mode is active!"); }, 100);
+            } else {
+                statusElement.innerText = "You are browsing normally.";
+                statusElement.style.color = "green";
+            }
+        }
+
+        // Run the script on window load
+        window.onload = runCheck;
+    </script>
+</body>
+</html>
+
+<!--------------------------->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incognito Detector Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding-top: 50px;
+        }
+        #status {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 20px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <h1>Checking Browser Status...</h1>
+    
+    <div id="status">Initializing Test...</div>
+
+    <script>
+        async function checkStorageQuota() {
+            if ('storage' in navigator && 'estimate' in navigator.storage) {
+                const { quota } = await navigator.storage.estimate();
+                const quotaInMB = quota / (1024 * 1024);
+                
+                // Modern fallback threshold: Chrome structures dynamic allocations,
+                // but extreme storage limits (<120MB) still trigger on older systems.
+                if (quotaInMB < 120) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        async function runCheck() {
+            const statusElement = document.getElementById("status");
+            statusElement.innerText = "Analyzing browser environment...";
+
+            try {
+                // Run the quota check safely without crashing the execution
+                const isPrivateQuota = await checkStorageQuota();
+
+                if (isPrivateQuota) {
+                    statusElement.innerText = "WARNING: Private/Incognito Mode Detected!";
+                    statusElement.style.color = "red";
+                } else {
+                    statusElement.innerText = "You are browsing normally (or modern Chrome privacy patches are active).";
+                    statusElement.style.color = "green";
+                }
+            } catch (error) {
+                statusElement.innerText = "An error occurred during evaluation.";
+                statusElement.style.color = "orange";
+                console.error(error);
+            }
+        }
+
+        // Trigger logic as soon as the DOM content is fully ready
+        document.addEventListener("DOMContentLoaded", runCheck);
+    </script>
+</body>
+</html>
+
+
+<!-------------->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Incognito Detector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding-top: 50px;
+            background-color: #f4f4f9;
+        }
+        .container {
+            max-width: 500px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        #status {
+            font-size: 24px;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+    </style>
+    <!-- Load the modern open-source detectIncognito library -->
+    <script src="https://cdn.jsdelivr.net/npm/detect-incognito@1.0.0/dist/detectIncognito.min.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Checking Browser Status...</h1>
+        <div id="status">Analyzing browser environment...</div>
+    </div>
+
+    <script>
+        function runDetection() {
+            const statusElement = document.getElementById("status");
+
+            // Check if the script loaded properly
+            if (typeof detectIncognito !== "undefined") {
+                detectIncognito().then( (result) => {
+                    console.log("Detection complete:", result);
+                    
+                    // result.isPrivate is a Boolean true/false
+                    if (result.isPrivate) {
+                        statusElement.innerText = "WARNING: You are in Incognito Mode!";
+                        statusElement.style.color = "red";
+                    } else {
+                        statusElement.innerText = "You are browsing normally.";
+                        statusElement.style.color = "green";
+                    }
+                }).catch((error) => {
+                    statusElement.innerText = "Detection failed to evaluate.";
+                    statusElement.style.color = "orange";
+                    console.error(error);
+                });
+            } else {
+                statusElement.innerText = "Error: Detection library blocked or missing.";
+                statusElement.style.color = "orange";
+            }
+        }
+
+        // Run as soon as everything is loaded
+        window.addEventListener("load", runDetection);
+    </script>
+</body>
+</html>
